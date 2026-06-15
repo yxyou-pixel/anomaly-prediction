@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anomaly Prediction · Delay · UI demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.30.0/dist/tabler-icons.min.css">
+<style>
+  :root{
+    --bg:#f6f6f4; --surface:#fff; --surface-2:#f4f4f1;
+    --text:#1c1c1a; --text-2:#6b6b65; --text-3:#9b9b94;
+    --border:rgba(20,20,18,.10); --border-2:rgba(20,20,18,.18);
+    --danger-bg:#fcebeb; --danger:#a32d2d; --danger-bd:#f0b6b4;
+    --warn-bg:#faf0da; --warn:#7d5300; --warn-bd:#eed79a;
+    --ok-bg:#eef6ee; --ok:#2f7d32; --ok-bd:#cfe6cf;
+    --blue:#2f6fd0; --exc:#e09a1f; --ai:#d4537e;
+    --ink:#1f1f1d; --radius:8px; --radius-lg:12px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:"Public Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 24px 64px;}
+  .demohead h1{font-size:20px;font-weight:600;margin:0;letter-spacing:-.01em;}
+  .demohead .sub{font-size:13px;color:var(--text-2);margin-top:3px;}
+  .tag-draft{font-size:11px;color:var(--text-2);background:var(--surface-2);border:.5px solid var(--border);border-radius:6px;padding:3px 8px;}
+  .intro{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:.5px solid var(--border);border-radius:var(--radius-lg);padding:13px 15px;margin:16px 0 4px;font-size:12.5px;color:var(--text-2);}
+  .intro i{font-size:16px;color:var(--ai);margin-top:1px;}
+  .intro b{color:var(--text);font-weight:600;}
+  .tabs{display:flex;gap:4px;margin:18px 0 22px;border-bottom:.5px solid var(--border);}
+  .tab{appearance:none;background:none;border:none;font:inherit;font-size:14px;color:var(--text-2);padding:9px 14px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;border-radius:6px 6px 0 0;}
+  .tab:hover{color:var(--text);background:var(--surface-2);}
+  .tab.active{color:var(--text);font-weight:500;border-bottom-color:var(--ink);}
+  .panel{display:none;}
+  .panel.active{display:block;animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+  .ai{color:var(--ai);}
+  .note{font-size:12.5px;color:var(--text-2);margin:14px 2px 0;display:flex;gap:7px;align-items:flex-start;}
+  .note i{font-size:15px;color:var(--ai);margin-top:1px;}
+  .panelhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+  .panelhead h2{font-size:18px;font-weight:600;margin:0;}
+  .head-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .rulechip{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--text-2);background:var(--surface);border:.5px solid var(--border);border-radius:var(--radius);padding:6px 11px;appearance:none;font-family:inherit;cursor:pointer;}
+  .rulechip:hover{background:var(--surface-2);}
+  .rulechip i{font-size:15px;}
+  .rulechip .pencil{font-size:13px;opacity:.55;}
+  /* segmented control */
+  .seg{display:inline-flex;background:var(--surface-2);border:.5px solid var(--border);border-radius:var(--radius);padding:3px;gap:2px;}
+  .seg button{appearance:none;border:none;background:none;font:inherit;font-size:12.5px;color:var(--text-2);padding:6px 13px;border-radius:6px;cursor:pointer;}
+  .seg button.on{background:var(--surface);color:var(--text);font-weight:500;box-shadow:0 0 0 .5px var(--border);}
+  .seg-lbl{font-size:12px;color:var(--text-2);}
+  table{width:100%;border-collapse:collapse;background:var(--surface);border:.5px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;}
+  thead th{text-align:left;font-weight:500;font-size:12px;color:var(--text-2);padding:11px 14px;border-bottom:.5px solid var(--border);background:var(--surface-2);}
+  tbody td{padding:13px 14px;border-bottom:.5px solid var(--border);font-size:13px;vertical-align:top;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr.clickable{cursor:pointer;}
+  tbody tr.clickable:hover{background:var(--surface-2);}
+  tr.flag td:first-child{box-shadow:inset 3px 0 0 var(--danger);}
+  tr.flag{background:var(--danger-bg);}
+  tr.flag.clickable:hover{background:#fbe2e2;}
+  tr.hiddenrow{display:none;}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:1px;}
+  .muted{color:var(--text-2);}
+  .hint{color:var(--text-3);}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;padding:3px 9px;border-radius:var(--radius);border:.5px solid;}
+  .pill i{font-size:13px;}
+  .pill.high{background:var(--danger-bg);color:var(--danger);border-color:var(--danger-bd);}
+  .pill.med{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-bd);}
+  .pill.low{background:var(--surface-2);color:var(--text-2);border-color:var(--border-2);}
+  .subline{font-size:11px;color:var(--text-2);margin-top:3px;}
+  /* risk preference config */
+  .rulecfg{display:none;background:var(--surface);border:.5px solid var(--border);border-radius:var(--radius-lg);padding:16px 18px;margin-bottom:14px;}
+  .rulecfg.open{display:block;}
+  .cfg-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+  .cfg-title{font-size:15px;font-weight:600;}
+  .cfg-desc{font-size:12px;color:var(--text-2);margin-bottom:6px;}
+  .cfg-default{font-size:13px;color:var(--text-2);display:flex;align-items:center;gap:7px;cursor:pointer;white-space:nowrap;}
+  .cfg-default input{width:16px;height:16px;accent-color:var(--ink);}
+  .cfg-tier{padding:13px 0;border-top:.5px solid var(--border);}
+  .cfg-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--text-2);margin-top:10px;}
+  .cfg-line input[type=range]{width:140px;accent-color:var(--ink);}
+  .cfg-line b{color:var(--text);min-width:38px;}
+  .numinp{width:56px;height:32px;border:.5px solid var(--border-2);border-radius:6px;padding:0 8px;font:inherit;font-size:13px;color:var(--text);}
+  .cfg-foot{font-size:12px;color:var(--text-2);border-top:.5px solid var(--border);padding-top:12px;margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
+  .applies{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+  .applies .mini{font-size:10.5px;color:var(--text-2);background:var(--surface-2);border:.5px solid var(--border);border-radius:5px;padding:2px 7px;}
+  input:disabled{opacity:.45;}
+  .donebtn{appearance:none;background:var(--surface);border:.5px solid var(--border-2);border-radius:var(--radius);font:inherit;font-size:13px;padding:6px 14px;cursor:pointer;color:var(--text);}
+  /* right drawer */
+  .scrim{position:fixed;inset:0;background:rgba(20,20,18,.34);opacity:0;pointer-events:none;transition:opacity .25s;z-index:40;}
+  .scrim.open{opacity:1;pointer-events:auto;}
+  .drawer{position:fixed;top:0;right:0;height:100%;width:464px;max-width:93vw;background:var(--surface);box-shadow:-10px 0 34px rgba(0,0,0,.13);transform:translateX(102%);transition:transform .3s cubic-bezier(.4,0,.2,1);z-index:50;overflow-y:auto;}
+  .drawer.open{transform:none;}
+  .drawer-inner{padding:20px 22px 40px;}
+  .dr-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .dr-tn{font-size:18px;font-weight:600;}
+  .dr-x{appearance:none;background:none;border:none;cursor:pointer;font-size:20px;color:var(--text-2);line-height:1;padding:2px;}
+  .dr-x:hover{color:var(--text);}
+  .actions{display:flex;gap:18px;margin-top:9px;font-size:13px;color:var(--text-2);}
+  .actions i{font-size:15px;vertical-align:-2px;margin-right:4px;}
+  .hr{border-top:.5px solid var(--border);margin:15px 0;}
+  .status-line{display:flex;align-items:center;gap:8px;}
+  .status-line .s{font-size:16px;font-weight:500;}
+  .edd{font-size:15px;font-weight:500;margin:10px 0;}
+  .progress{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin:6px 0;}
+  .progress > span{display:block;height:100%;background:var(--exc);}
+  .pbar-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--text-2);}
+  .predict{border:.5px solid;border-radius:var(--radius);padding:12px 13px;margin-top:16px;}
+  .predict.high{background:var(--danger-bg);border-color:var(--danger-bd);}
+  .predict.med{background:var(--warn-bg);border-color:var(--warn-bd);}
+  .predict.ok{background:var(--ok-bg);border-color:var(--ok-bd);}
+  .predict .lbl{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;margin-bottom:5px;}
+  .predict.high .lbl{color:var(--danger);}
+  .predict.med .lbl{color:var(--warn);}
+  .predict.ok .lbl{color:var(--ok);}
+  .predict .big{font-size:15px;font-weight:600;}
+  .predict .why{font-size:12px;color:var(--text-2);margin-top:5px;}
+  .meta-grid{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:12.5px;margin-top:12px;}
+  .meta-grid .k{color:var(--text-2);}
+  .meta-grid .v{color:var(--text);}
+  .route-h{font-size:15px;font-weight:500;}
+  .route-sub{font-size:13px;color:var(--text-2);margin:3px 0 16px;}
+  .route-sub i{font-size:13px;vertical-align:-1px;}
+  .timeline{position:relative;padding-left:28px;}
+  .timeline .spine{position:absolute;left:6px;top:6px;bottom:8px;width:1.5px;background:var(--border-2);}
+  .node{position:relative;margin-bottom:18px;}
+  .node:last-child{margin-bottom:0;}
+  .node .bullet{position:absolute;left:-28px;top:1px;width:11px;height:11px;border-radius:50%;background:var(--surface);border:1.5px solid var(--border-2);}
+  .node.predicted .bullet{top:-1px;width:14px;height:14px;background:var(--danger-bg);border:1.5px dashed var(--danger);}
+  .node .t{font-size:13px;font-weight:500;}
+  .node .m{font-size:12px;color:var(--text-2);}
+  .node .tagline{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;padding:2px 8px;border-radius:var(--radius);background:var(--danger-bg);color:var(--danger);border:.5px solid var(--danger-bd);}
+  .node .tagline i{font-size:12px;}
+  /* alert */
+  .grid2{display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start;}
+  @media(max-width:820px){.grid2{grid-template-columns:1fr;}}
+  .card{background:var(--surface);border:.5px solid var(--border);border-radius:var(--radius-lg);padding:18px 20px;margin-bottom:16px;}
+  .card h3{font-size:15px;font-weight:600;margin:0 0 14px;}
+  .field{margin-bottom:14px;}
+  .field:last-child{margin-bottom:0;}
+  label.fl{display:block;font-size:13px;color:var(--text);margin-bottom:6px;}
+  .inp,.sel{width:100%;height:38px;border:.5px solid var(--border-2);border-radius:var(--radius);background:var(--surface);padding:0 12px;font:inherit;font-size:13px;color:var(--text);}
+  .sel{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b6b65' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:32px;}
+  .cond{border:.5px solid var(--border);border-radius:var(--radius);padding:13px;background:var(--surface-2);margin-bottom:10px;}
+  .cond .row{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-bottom:10px;}
+  .cond .row:last-child{margin-bottom:0;}
+  .cond .row.thr{grid-template-columns:1fr auto;align-items:end;}
+  .unit{font-size:13px;color:var(--text-2);padding-bottom:9px;}
+  .andtag{display:inline-block;font-size:11px;font-weight:600;color:var(--text-2);background:var(--surface);border:.5px solid var(--border);border-radius:6px;padding:3px 9px;margin:2px 0 10px;}
+  .addbtn{appearance:none;background:var(--surface);border:.5px solid var(--border-2);border-radius:var(--radius);font:inherit;font-size:13px;padding:7px 12px;cursor:pointer;color:var(--text);}
+  .addbtn i{font-size:15px;vertical-align:-2px;margin-right:4px;}
+  .checks label{display:flex;align-items:center;gap:9px;font-size:14px;padding:7px 0;}
+  .checks input{width:17px;height:17px;accent-color:var(--ink);}
+  .default-call{background:var(--surface);border:.5px solid var(--border);border-radius:var(--radius-lg);padding:18px 20px;}
+  .default-call .lead{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;margin-bottom:6px;}
+  .default-call .lead i{color:var(--ai);font-size:18px;}
+  .default-call p{margin:0 0 14px;font-size:13.5px;color:var(--text-2);}
+  .riskrow{display:flex;gap:10px;flex-wrap:wrap;}
+  .preview{background:var(--surface);border:.5px solid var(--border);border-radius:var(--radius-lg);padding:16px 18px;}
+  .preview h4{font-size:14px;font-weight:600;margin:0 0 12px;}
+  .mailcard{border:.5px solid var(--border);border-radius:var(--radius);padding:12px;}
+  .mailcard .sub{font-size:13px;font-weight:500;}
+  .mailcard .body{font-size:12px;color:var(--text-2);margin-top:6px;line-height:1.55;}
+  .save{margin-top:6px;text-align:right;}
+  .save button{appearance:none;background:var(--ink);color:#fff;border:none;border-radius:var(--radius);font:inherit;font-size:14px;font-weight:500;padding:9px 20px;cursor:pointer;}
+  .inherit{display:flex;gap:7px;align-items:flex-start;font-size:12.5px;color:var(--text-2);background:var(--surface-2);border:.5px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:16px;}
+  .inherit i{font-size:15px;color:var(--ai);margin-top:1px;}
+  /* event highlight tab */
+  .ev-wrap{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start;}
+  @media(max-width:820px){.ev-wrap{grid-template-columns:1fr;}}
+  .trackpage{background:var(--surface);border:.5px solid var(--border);border-radius:var(--radius-lg);padding:20px 22px;}
+  .tp-head{font-size:15px;font-weight:600;}
+  .tp-sub{font-size:12.5px;color:var(--text-2);margin:2px 0 16px;}
+  .ev-banner{display:none;gap:9px;align-items:flex-start;background:var(--warn-bg);border:.5px solid var(--warn-bd);border-radius:var(--radius);padding:11px 13px;margin-bottom:16px;}
+  .ev-banner.show{display:flex;}
+  .ev-banner i{font-size:16px;color:var(--warn);margin-top:1px;}
+  .ev-banner .bt{font-size:13px;font-weight:600;color:var(--warn);}
+  .ev-banner .bd{font-size:12px;color:var(--text-2);margin-top:2px;}
+  .ev-node .hlmark{display:none;}
+  .ev-node.hl .hlmark{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--warn);background:var(--warn-bg);border:.5px solid var(--warn-bd);border-radius:5px;padding:1px 7px;margin-left:8px;vertical-align:1px;}
+  .ev-node.hl .bullet{background:var(--warn-bg);border-color:var(--warn);}
+  .radios label{display:flex;gap:9px;align-items:flex-start;font-size:13px;padding:9px 0;cursor:pointer;border-top:.5px solid var(--border);}
+  .radios label:first-of-type{border-top:none;}
+  .radios input{width:16px;height:16px;accent-color:var(--ink);margin-top:2px;}
+  .radios .sub{font-size:11.5px;color:var(--text-2);margin-top:2px;}
+  .daysrow{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);margin-top:12px;padding-top:12px;border-top:.5px solid var(--border);}
+  /* event simulator + configurable events */
+  .sim{background:var(--surface-2);border:.5px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px;}
+  .sim-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-2);margin-bottom:8px;}
+  .sim-row:last-of-type{margin-bottom:0;}
+  .sim-row > span:first-child{min-width:128px;}
+  .sim-row input[type=range]{flex:1;accent-color:var(--ai);}
+  .sim-row b{color:var(--text);min-width:42px;text-align:right;}
+  .sim-note{font-size:11px;color:var(--text-3);margin-top:9px;}
+  .evcfg{border:.5px solid var(--border);border-radius:var(--radius);padding:12px 13px;margin-bottom:10px;background:var(--surface);}
+  .evcfg.off{opacity:.55;}
+  .evcfg-top{display:flex;align-items:center;gap:9px;}
+  .evcfg-top .sw{display:flex;align-items:center;}
+  .evcfg-top .sw input{width:16px;height:16px;accent-color:var(--ink);}
+  .evcfg-name{font-size:13.5px;font-weight:600;flex:1;}
+  .firebadge{font-size:10.5px;font-weight:600;color:var(--text-3);background:var(--surface-2);border:.5px solid var(--border);border-radius:5px;padding:2px 8px;white-space:nowrap;}
+  .firebadge.on{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-bd);}
+  .evcfg-meta{font-size:11.5px;color:var(--text-2);margin:7px 0 9px;}
+  .evcfg-trigger{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12.5px;color:var(--text-2);}
+  .mini-sel{appearance:none;border:.5px solid var(--border-2);border-radius:6px;background:var(--surface);font:inherit;font-size:12.5px;color:var(--text);padding:5px 26px 5px 9px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b6b65' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;}
+  .evcfg-trigger .numinp{width:54px;height:30px;}
+  /* event config v2: prediction + self-defined */
+  .pe-card{border:.5px solid var(--border);border-radius:var(--radius);background:var(--surface);margin-bottom:12px;overflow:hidden;}
+  .pe-card.off{opacity:.6;}
+  .pe-head{display:flex;align-items:center;gap:10px;padding:12px 14px;}
+  .pe-card.open .pe-head{border-bottom:.5px solid var(--border);}
+  .pe-head .sw{display:flex;align-items:center;}
+  .pe-head .sw input{width:16px;height:16px;accent-color:var(--ink);}
+  .pe-title{font-size:14px;font-weight:600;flex:1;}
+  .pe-title .tag{font-size:10.5px;font-weight:600;color:var(--ai);background:#fbeaf1;border:.5px solid #f0c6d8;border-radius:5px;padding:1px 7px;margin-left:7px;vertical-align:1px;}
+  .pe-body{padding:14px;display:none;}
+  .pe-card.open .pe-body{display:block;}
+  .pe-sec{margin-bottom:15px;}
+  .pe-sec:last-child{margin-bottom:0;}
+  .pe-label{font-size:12px;font-weight:600;color:var(--text);margin-bottom:8px;}
+  .pe-label .hint{font-weight:400;}
+  .sigchecks{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px;}
+  .sigchecks label{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-2);padding:2px 0;cursor:pointer;}
+  .sigchecks input{width:15px;height:15px;accent-color:var(--ink);}
+  .trig-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--text-2);margin-bottom:8px;}
+  .trig-line:last-child{margin-bottom:0;}
+  .trig-line .k{min-width:104px;color:var(--text);font-weight:500;}
+  .nodechecks{display:flex;gap:7px;flex-wrap:wrap;}
+  .nodechecks label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);border:.5px solid var(--border-2);border-radius:6px;padding:5px 9px;cursor:pointer;}
+  .nodechecks input{width:14px;height:14px;accent-color:var(--ink);}
+  .sim-sel{appearance:none;border:.5px solid var(--border-2);border-radius:6px;background:var(--surface);font:inherit;font-size:12.5px;color:var(--text);padding:5px 24px 5px 9px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b6b65' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center;}
+  .firechip{display:flex;align-items:center;justify-content:space-between;gap:8px;border:.5px solid var(--border);border-radius:6px;padding:9px 11px;margin-bottom:8px;font-size:12.5px;}
+  .firechip:last-child{margin-bottom:0;}
+  .firechip.on{background:var(--danger-bg);border-color:var(--danger-bd);}
+  .firechip .nm{font-weight:600;}
+  .firechip.on .nm{color:var(--danger);}
+  .firechip .st{font-size:10.5px;color:var(--text-3);}
+  .firechip.on .st{color:var(--danger);}
+  .seclabel{font-size:15px;font-weight:600;margin:4px 0 10px;}
+  .seclabel .hint{font-weight:400;font-size:12px;}
+  .trig-block{border:.5px solid var(--border);border-radius:7px;padding:11px 12px;margin-bottom:10px;background:var(--surface-2);}
+  .trig-head{display:flex;align-items:center;gap:8px;margin-bottom:11px;}
+  .trig-head .tt{font-size:11px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.03em;}
+  .trig-type{margin-left:auto;}
+  .trig-x{appearance:none;background:none;border:none;cursor:pointer;color:var(--text-3);font-size:17px;line-height:1;padding:0 2px;}
+  .trig-x:hover{color:var(--danger);}
+  .addtrig{appearance:none;background:none;border:.5px dashed var(--border-2);border-radius:7px;width:100%;padding:8px;font:inherit;font-size:12.5px;color:var(--text-2);cursor:pointer;}
+  .addtrig:hover{background:var(--surface-2);color:var(--text);}
+  .addtrig i{font-size:14px;vertical-align:-2px;margin-right:3px;}
+  .evbadges{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;}
+  .evbadge{font-size:10.5px;font-weight:500;padding:2px 8px;border-radius:5px;border:.5px solid var(--border-2);background:var(--surface-2);color:var(--text-2);}
+  .evbadge.ai{background:#fbeaf1;border-color:#f0c6d8;color:var(--ai);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="demohead">
+    <h1>Anomaly Prediction · Delay <span class="tag-draft">UI demo</span></h1>
+    <div class="sub">One shared risk preference, consumed by three surfaces — dashboard · alert · tracking-page events</div>
+  </div>
+  <div class="intro">
+    <i class="ti ti-route"></i>
+    <div><b>How this fits together:</b> the model outputs the objective signals + delay probability. You define risk preference <b>once</b> (High / Medium / Low). Each surface below then decides what to do with that level — what to show on the dashboard, when to send an alert, and which signals to highlight as tracking-page events.</div>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="dash" role="tab">Shipment dashboard</button>
+    <button class="tab" data-tab="alert" role="tab">Shipment alert</button>
+    <button class="tab" data-tab="event" role="tab">Event highlight</button>
+  </div>
+  <!-- ============ DASHBOARD ============ -->
+  <section class="panel active" id="dash" role="tabpanel">
+    <div class="panelhead">
+      <h2>Shipments</h2>
+      <div class="head-tools">
+        <span class="seg-lbl">Show</span>
+        <div class="seg">
+          <button id="vis-all" class="on" onclick="setVisibility('all')">All</button>
+          <button id="vis-exc" onclick="setVisibility('exc')">Predicted exceptions</button>
+        </div>
+        <button class="rulechip" onclick="toggleRuleConfig()"><i class="ti ti-adjustments-alt"></i>Exception threshold: <span id="ruleChipText"></span><i class="ti ti-pencil pencil"></i></button>
+      </div>
+    </div>
+    <div class="rulecfg" id="ruleConfig">
+      <div class="cfg-head">
+        <span class="cfg-title">Predicted-exception threshold</span>
+        <label class="cfg-default"><input type="checkbox" id="useDefault" checked onchange="onDefault()">Use AfterShip default</label>
+      </div>
+      <div class="cfg-desc">A shipment is flagged as a <strong>predicted exception</strong> when the delay probability and the predicted delay both cross these thresholds.</div>
+      <div class="cfg-tier">
+        <span class="pill high"><i class="ti ti-sparkles"></i>Predict delay</span>
+        <div class="cfg-line">delay probability ≥ <input type="range" min="0" max="100" step="5" id="exProb" value="50" oninput="render()"> <b id="exProbV">50%</b> &nbsp;AND predicted delay ≥ <input class="numinp" type="number" min="0" max="14" id="exDays" value="1" oninput="render()"> days</div>
+      </div>
+      <div class="cfg-foot">
+        <span class="applies">Same definition as the <span class="mini">Event configuration</span> tab — single source of truth.</span>
+        <button class="donebtn" onclick="toggleRuleConfig()">Done</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:17%">Tracking number</th>
+          <th style="width:9%">Carrier</th>
+          <th style="width:12%">Status</th>
+          <th style="width:13%">Destination</th>
+          <th style="width:11%">Est. delivery</th>
+          <th style="width:20%">Predict delay <span class="ai"><i class="ti ti-sparkles"></i> AI</span></th>
+          <th style="width:18%">Signal <span class="ai"><i class="ti ti-sparkles"></i> AI</span></th>
+        </tr>
+      </thead>
+      <tbody id="dashRows">
+        <tr class="clickable" data-tn="872154057908" data-prob="12" data-days="0" data-sub="">
+          <td>872154057908</td><td class="muted">FedEx</td>
+          <td><span class="dot" style="background:var(--blue)"></span>In transit</td>
+          <td class="muted">CHASKA, MN</td>
+          <td>Jun 8 <span class="ai"><i class="ti ti-sparkles"></i></span></td>
+          <td class="riskcell"></td><td class="sigcell"></td>
+        </tr>
+        <tr class="clickable" data-tn="872303708075" data-prob="82" data-days="3" data-sub="likely 3+ days late">
+          <td>872303708075</td><td class="muted">FedEx</td>
+          <td><span class="dot" style="background:var(--exc)"></span>Exception</td>
+          <td class="muted">Mexico City</td>
+          <td>Jun 3 <span class="ai"><i class="ti ti-sparkles"></i></span></td>
+          <td class="riskcell"></td><td class="sigcell"></td>
+        </tr>
+        <tr class="clickable" data-tn="872303708097" data-prob="78" data-days="3" data-sub="likely 3+ days late">
+          <td>872303708097</td><td class="muted">FedEx</td>
+          <td><span class="dot" style="background:var(--exc)"></span>Exception</td>
+          <td class="muted">Mexico City</td>
+          <td>Jun 3 <span class="ai"><i class="ti ti-sparkles"></i></span></td>
+          <td class="riskcell"></td><td class="sigcell"></td>
+        </tr>
+        <tr class="clickable" data-tn="381500960602" data-prob="58" data-days="2" data-sub="likely 1–2 days late">
+          <td>381500960602</td><td class="muted">FedEx</td>
+          <td><span class="dot" style="background:var(--exc)"></span>Exception</td>
+          <td class="muted">Cleveland, TN</td>
+          <td>Jun 3</td>
+          <td class="riskcell"></td><td class="sigcell"></td>
+        </tr>
+        <tr class="clickable" data-tn="930012078460006" data-prob="51" data-days="1" data-sub="pickup overdue">
+          <td>930012078460006</td><td class="muted">USPS</td>
+          <td><span class="dot" style="background:var(--exc)"></span>Exception</td>
+          <td class="hint">—</td>
+          <td class="hint">—</td>
+          <td class="riskcell"></td><td class="sigcell"></td>
+        </tr>
+        <tr class="clickable" data-tn="872154057919" data-prob="9" data-days="0" data-sub="">
+          <td>872154057919</td><td class="muted">FedEx</td>
+          <td><span class="dot" style="background:var(--blue)"></span>In transit</td>
+          <td class="muted">CHASKA, MN</td>
+          <td>Jun 8 <span class="ai"><i class="ti ti-sparkles"></i></span></td>
+          <td class="riskcell"></td><td class="sigcell"></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note"><i class="ti ti-sparkles"></i>Rows flagged as <strong>Predict delay</strong> meet the threshold above. Click any row to open the shipment detail drawer with probability, predicted days, and the driving signal / reason.</div>
+  </section>
+  <!-- ============ ALERT ============ -->
+  <section class="panel" id="alert" role="tabpanel">
+    <div class="panelhead"><h2><i class="ti ti-arrow-left" style="font-size:18px;vertical-align:-2px;margin-right:6px;color:var(--text-2)"></i>Create new alert rule</h2></div>
+    <div class="inherit"><i class="ti ti-link"></i><div>This alert consumes the shared <strong>risk preference</strong> set on the dashboard. Here you only decide <strong>when to notify</strong> — the levels themselves are defined once, upstream.</div></div>
+    <div class="seg" role="tablist" style="margin-bottom:18px;">
+      <button id="seg-default" class="on" onclick="setMode('default')">Default</button>
+      <button id="seg-custom" onclick="setMode('custom')">Custom</button>
+    </div>
+    <!-- DEFAULT MODE -->
+    <div id="mode-default">
+      <div class="default-call">
+        <div class="lead"><i class="ti ti-sparkles"></i>Default delay alert</div>
+        <p>Email is sent automatically when a shipment reaches <strong>High</strong> or <strong>Medium</strong> risk — using your risk preference, no setup needed.</p>
+        <div class="riskrow">
+          <span class="pill high"><i class="ti ti-sparkles"></i>High risk → Email</span>
+          <span class="pill med"><i class="ti ti-sparkles"></i>Medium risk → Email</span>
+        </div>
+      </div>
+      <div class="note"><i class="ti ti-sparkles"></i>Default covers most merchants. Switch to <strong>Custom</strong> to trigger on a specific level, probability, or stall duration.</div>
+    </div>
+    <!-- CUSTOM MODE -->
+    <div id="mode-custom" style="display:none;">
+      <div class="grid2">
+        <div>
+          <div class="card">
+            <h3>General</h3>
+            <div class="field"><label class="fl">Alert name</label><input class="inp" value="High delay-risk → email merchant"></div>
+            <div class="field"><label class="fl">Description (optional)</label><input class="inp" placeholder="0/200"></div>
+          </div>
+          <div class="card">
+            <h3>Trigger condition</h3>
+            <div class="cond">
+              <div class="row">
+                <div><label class="fl">Metric</label><select class="sel"><option>Risk level</option><option>Delay probability</option><option>Stall duration</option></select></div>
+                <div><label class="fl">Operator</label><select class="sel"><option>is at or above</option><option>is equal to</option></select></div>
+              </div>
+              <div class="row thr"><div><label class="fl">Value</label><select class="sel"><option>High</option><option>Medium</option><option>Low</option></select></div><div class="unit">level</div></div>
+            </div>
+            <div class="andtag">AND (optional)</div>
+            <div class="cond">
+              <div class="row">
+                <div><label class="fl">Metric</label><select class="sel"><option>Stall duration</option><option>Delay probability</option></select></div>
+                <div><label class="fl">Operator</label><select class="sel"><option>is greater than</option><option>is greater than or equal to</option></select></div>
+              </div>
+              <div class="row thr"><div><label class="fl">Value</label><input class="inp" value="2"></div><div class="unit">day(s)</div></div>
+            </div>
+            <button class="addbtn"><i class="ti ti-plus"></i>Add condition</button>
+          </div>
+          <div class="card">
+            <h3>Notification channels</h3>
+            <div class="checks">
+              <label><input type="checkbox">Tracking homepage</label>
+              <label><input type="checkbox" checked>Email</label>
+            </div>
+          </div>
+          <div class="save"><button>Save rule</button></div>
+        </div>
+        <div>
+          <div class="preview">
+            <h4>Preview</h4>
+            <div class="mailcard">
+              <div class="sub">Heads up: your order may arrive late</div>
+              <div class="body">Hi — order #10482 to Mexico City is now likely to arrive about 3 days later than expected. We're keeping an eye on it and will update you.</div>
+            </div>
+            <div class="note" style="margin-top:12px;"><i class="ti ti-sparkles"></i>Fires when risk level is at or above High.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- ============ EVENT CONFIGURATION ============ -->
+  <section class="panel" id="event" role="tabpanel">
+    <div class="panelhead"><h2>Event configuration</h2></div>
+    <div class="inherit"><i class="ti ti-link"></i><div>Configure which <strong>AfterShip Events</strong> to flag on a shipment. The model outputs the underlying signal + severity + probability; here you decide <strong>which events to enable</strong> and <strong>what triggers each</strong>. These events become the shared data layer that <strong>Dashboard</strong> and <strong>Alert</strong> both consume.</div></div>
+    <div class="ev-wrap">
+      <!-- config (main) -->
+      <div>
+        <div class="seclabel">Prediction events <span class="hint">· one event · one or more triggers</span></div>
+        <div id="predList"></div>
+
+        <div class="note"><i class="ti ti-sparkles"></i>Each event (Predict Delay / Predict Lost) is triggered by one or more rules. A rule is either <strong>Prediction</strong> (model decides via signal + severity + probability) or a <strong>Hard rule</strong> (deterministic, e.g. non-moving ≥ N days at a node) — both just define <em>when this same event fires</em>.</div>
+      </div>
+      <!-- simulator + result -->
+      <div>
+        <div class="card" style="position:sticky;top:16px;">
+          <h3>How it looks on a shipment</h3>
+          <div class="seg" style="margin-bottom:14px;">
+            <button id="ex-delay" class="on" onclick="setExample('delay')">Predict Delay</button>
+            <button id="ex-lost" onclick="setExample('lost')">Predict Lost</button>
+          </div>
+          <div class="pe-label">Shipment event lifecycle</div>
+          <div id="simTimeline"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<!-- ============ DETAIL DRAWER ============ -->
+<div class="scrim" id="scrim" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true">
+  <div class="drawer-inner" id="drawerBody"><!-- filled by JS --></div>
+</aside>
+<script>
+  function $id(id){return document.getElementById(id);}
+  /* ---------- tabs ---------- */
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.addEventListener('click',function(){
+      document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active');});
+      document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+      t.classList.add('active');
+      $id(t.dataset.tab).classList.add('active');
+    });
+  });
+  /* ---------- alert default/custom ---------- */
+  function setMode(m){
+    var d=m==='default';
+    $id('seg-default').classList.toggle('on',d);
+    $id('seg-custom').classList.toggle('on',!d);
+    $id('mode-default').style.display=d?'block':'none';
+    $id('mode-custom').style.display=d?'none':'block';
+  }
+  /* ---------- predict-exception threshold ---------- */
+  var DEFAULT={exProb:50,exDays:1};
+  var visibility='all';
+  function toggleRuleConfig(){ $id('ruleConfig').classList.toggle('open'); }
+  function setDisabled(d){ ['exProb','exDays'].forEach(function(i){$id(i).disabled=d;}); }
+  function onDefault(){
+    var d=$id('useDefault').checked;
+    if(d){ $id('exProb').value=DEFAULT.exProb; $id('exDays').value=DEFAULT.exDays; }
+    setDisabled(d); render();
+  }
+  function setVisibility(v){
+    visibility=v;
+    $id('vis-all').classList.toggle('on',v==='all');
+    $id('vis-exc').classList.toggle('on',v==='exc');
+    render();
+  }
+  var SIGMAP={'872303708075':'Customs hold','872303708097':'Customs hold','381500960602':'In-transit stalled','930012078460006':'No first scan'};
+  function render(){
+    var ep=+$id('exProb').value, ed=+$id('exDays').value;
+    $id('exProbV').textContent=ep+'%';
+    $id('ruleChipText').textContent='prob ≥ '+ep+'% & delay ≥ '+ed+'d';
+    document.querySelectorAll('#dashRows tr').forEach(function(tr){
+      var p=+tr.dataset.prob, d=+tr.dataset.days;
+      var predicted=(p>=ep && d>=ed), cell=tr.querySelector('.riskcell'), sc=tr.querySelector('.sigcell');
+      var sig=SIGMAP[tr.dataset.tn]||'';
+      tr.dataset.predicted=predicted?'1':'0';
+      tr.classList.toggle('flag', predicted);
+      if(predicted) cell.innerHTML='<span class="pill high"><i class="ti ti-sparkles"></i>~'+d+' day'+(d>1?'s':'')+' late</span><div class="subline">'+p+'% probability</div>';
+      else cell.innerHTML='<span class="muted">No delay predicted</span>';
+      if(sc) sc.innerHTML = sig ? '<span class="evbadge">'+sig+'</span>' : '<span class="hint">—</span>';
+      tr.classList.toggle('hiddenrow', visibility==='exc' && !predicted);
+    });
+  }
+  /* ---------- detail drawer ---------- */
+  var DETAILS={
+    "872303708075":{carrier:"FedEx",dest:"Mexico City, MX",status:"Exception",statusColor:"exc",statusSub:"Customs clearance · no release update",
+      edd:"Jun 3",transit:"4 days",pct:45,picked:"Picked up · May 28",
+      signal:"Customs / exception stalled",reason:"customs_clearance",age:"3.4 days no release update vs lane baseline",party:"carrier",
+      route:"Grand Rapids → Mexico City",
+      nodes:[
+        {dashed:true,tagline:"AI · Predict delay",title:"Customs / exception stalled",meta:"Forecast · ~3 days past first CEDD (Jun 3)"},
+        {color:"exc",title:"Exception · customs clearance",meta:"Mexico City, MX · FedEx · May 28, 2026"},
+        {color:"blue",title:"In transit · departure scan",meta:"Grand Rapids, MI · FedEx · May 25, 2026"},
+        {title:"Info received",meta:"Shipment info sent to FedEx · May 24, 2026"}
+      ]},
+    "872303708097":{carrier:"FedEx",dest:"Mexico City, MX",status:"Exception",statusColor:"exc",statusSub:"Customs clearance · no release update",
+      edd:"Jun 3",transit:"4 days",pct:45,picked:"Picked up · May 28",
+      signal:"Customs / exception stalled",reason:"customs_clearance",age:"3.1 days no release update vs lane baseline",party:"carrier",
+      route:"Grand Rapids → Mexico City",
+      nodes:[
+        {dashed:true,tagline:"AI · Predict delay",title:"Customs / exception stalled",meta:"Forecast · ~3 days past first CEDD (Jun 3)"},
+        {color:"exc",title:"Exception · customs clearance",meta:"Mexico City, MX · FedEx · May 28, 2026"},
+        {color:"blue",title:"In transit · departure scan",meta:"Grand Rapids, MI · FedEx · May 25, 2026"},
+        {title:"Info received",meta:"Shipment info sent to FedEx · May 24, 2026"}
+      ]},
+    "381500960602":{carrier:"FedEx",dest:"Cleveland, TN",status:"Exception",statusColor:"exc",statusSub:"In transit · no movement",
+      edd:"Jun 3",transit:"3 days",pct:55,picked:"Picked up · May 29",
+      signal:"In-transit stalled",reason:"carrier_processing",age:"2.1 days no movement vs lane baseline",party:"carrier",
+      route:"Grand Rapids → Cleveland",
+      nodes:[
+        {dashed:true,tagline:"AI · Predict delay",title:"In-transit stalled",meta:"Forecast · ~2 days past EDD (Jun 3)"},
+        {color:"blue",title:"In transit · no movement",meta:"Memphis, TN · FedEx · May 31, 2026"},
+        {color:"blue",title:"In transit · departure scan",meta:"Grand Rapids, MI · FedEx · May 29, 2026"},
+        {title:"Info received",meta:"Shipment info sent to FedEx · May 28, 2026"}
+      ]},
+    "930012078460006":{carrier:"USPS",dest:"—",status:"Exception",statusColor:"exc",statusSub:"Pickup overdue · no carrier scan",
+      edd:"—",transit:"—",pct:12,picked:"Label created · May 30",
+      signal:"Pickup overdue / no first scan",reason:"no_first_scan",age:"4 days since label, no carrier scan",party:"sender",
+      route:"Origin → —",
+      nodes:[
+        {dashed:true,tagline:"AI · Predict delay",title:"Pickup overdue",meta:"Forecast · no carrier scan 4 days after label"},
+        {color:"exc",title:"Label created · awaiting carrier",meta:"USPS · May 30, 2026"},
+        {title:"Info received",meta:"Shipment info sent to USPS · May 30, 2026"}
+      ]},
+    "872154057908":{carrier:"FedEx",dest:"CHASKA, MN",status:"In transit",statusColor:"blue",statusSub:"On the way · moving normally",
+      edd:"Jun 8",transit:"4 days",pct:60,picked:"Picked up · Jun 3",
+      signal:"—",reason:"—",age:"Latest scan within this lane's normal range",party:"—",
+      route:"Memphis → Chaska",
+      nodes:[
+        {color:"blue",title:"In transit · departure scan",meta:"Memphis, TN · FedEx · Jun 5, 2026"},
+        {color:"blue",title:"In transit · arrival scan",meta:"Grand Rapids, MI · FedEx · Jun 4, 2026"},
+        {title:"Info received",meta:"Shipment info sent to FedEx · Jun 3, 2026"}
+      ]},
+    "872154057919":{carrier:"FedEx",dest:"CHASKA, MN",status:"In transit",statusColor:"blue",statusSub:"On the way · moving normally",
+      edd:"Jun 8",transit:"4 days",pct:55,picked:"Picked up · Jun 3",
+      signal:"—",reason:"—",age:"Latest scan within this lane's normal range",party:"—",
+      route:"Memphis → Chaska",
+      nodes:[
+        {color:"blue",title:"In transit · departure scan",meta:"Memphis, TN · FedEx · Jun 5, 2026"},
+        {color:"blue",title:"In transit · arrival scan",meta:"Grand Rapids, MI · FedEx · Jun 4, 2026"},
+        {title:"Info received",meta:"Shipment info sent to FedEx · Jun 3, 2026"}
+      ]}
+  };
+  function nodeHTML(n){
+    var bulletStyle = n.color ? ' style="border-color:var(--'+n.color+')"' : '';
+    var cls = 'node' + (n.dashed ? ' predicted' : '');
+    var tag = n.tagline ? '<span class="tagline"><i class="ti ti-sparkles"></i>'+n.tagline+'</span><div class="t" style="margin-top:5px;">'+n.title+'</div>' : '<div class="t">'+n.title+'</div>';
+    var bullet = n.dashed ? '<span class="bullet"></span>' : '<span class="bullet"'+bulletStyle+'></span>';
+    return '<div class="'+cls+'">'+bullet+tag+'<div class="m">'+n.meta+'</div></div>';
+  }
+  function predictBlock(predicted,p,days,signal,reason,age){
+    if(!predicted){
+      return '<div class="predict ok"><div class="lbl"><i class="ti ti-circle-check"></i>No delay predicted</div>'
+        +'<div class="big">On track</div>'
+        +'<div class="why">'+age+'.</div></div>';
+    }
+    var line = (days>0) ? ('~'+p+'% likely to be delayed by '+days+'+ day'+(days>1?'s':'')) : ('~'+p+'% delay probability');
+    return '<div class="predict high"><div class="lbl"><i class="ti ti-sparkles"></i>AI · Predict delay</div>'
+      +'<div class="big">'+line+'</div>'
+      +'<div class="why">Signal: '+signal+' · Reason: '+reason+' — '+age+'.</div></div>';
+  }
+  function openDrawer(tr){
+    var tn=tr.dataset.tn, p=+tr.dataset.prob, days=+tr.dataset.days, predicted=tr.dataset.predicted==='1';
+    var d=DETAILS[tn]; if(!d) return;
+    var nodes=d.nodes.map(nodeHTML).join('');
+    var html=''
+      +'<div class="dr-top"><div><span class="dr-tn">'+tn+'</span></div>'
+      +'<button class="dr-x" onclick="closeDrawer()" aria-label="Close">&times;</button></div>'
+      +'<div class="actions"><span><i class="ti ti-eye"></i>View tracking page</span><span><i class="ti ti-dots"></i>More actions</span></div>'
+      +'<div class="hr"></div>'
+      +'<div class="status-line"><span class="dot" style="width:8px;height:8px;background:var(--'+d.statusColor+')"></span><span class="s">'+d.status+'</span></div>'
+      +'<div class="muted" style="font-size:13px;margin:2px 0 12px;">'+d.statusSub+'</div>'
+      +'<div class="edd">Estimated delivery: '+d.edd+' <span class="ai"><i class="ti ti-sparkles"></i></span></div>'
+      +'<div class="muted" style="font-size:12px;margin-bottom:5px;">Transit time: '+d.transit+'</div>'
+      +'<div class="progress"><span style="width:'+d.pct+'%"></span></div>'
+      +'<div class="pbar-labels"><span>'+d.picked+'</span><span>Delivered · —</span></div>'
+      +predictBlock(predicted,p,days,d.signal,d.reason,d.age)
+      +'<div class="meta-grid">'
+        +'<span class="k">Signal</span><span class="v">'+d.signal+'</span>'
+        +'<span class="k">Reason</span><span class="v">'+d.reason+'</span>'
+        +'<span class="k">Responsible party</span><span class="v">'+d.party+'</span>'
+        +'<span class="k">Predict exception</span><span class="v">'+(predicted?'Predict delay':'No delay predicted')+'</span>'
+      +'</div>'
+      +'<div class="hr"></div>'
+      +'<div class="route-h">Route</div>'
+      +'<div class="route-sub">'+d.route.replace('→','<i class="ti ti-arrow-right"></i>')+'</div>'
+      +'<div class="timeline"><div class="spine"></div>'+nodes+'</div>';
+    $id('drawerBody').innerHTML=html;
+    $id('drawer').classList.add('open');
+    $id('scrim').classList.add('open');
+  }
+  function closeDrawer(){
+    $id('drawer').classList.remove('open');
+    $id('scrim').classList.remove('open');
+  }
+  document.querySelectorAll('#dashRows tr.clickable').forEach(function(tr){
+    tr.addEventListener('click',function(){ openDrawer(tr); });
+  });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeDrawer(); });
+  /* ---------- event configuration (event > triggers: prediction | hard rule) ---------- */
+  var SIGNALS=[
+    {id:'no_first_scan',label:'No first scan'},
+    {id:'stuck_in_transit',label:'Stuck in transit'},
+    {id:'customs_hold',label:'Customs hold'},
+    {id:'stuck_ofd',label:'Stuck in OFD'},
+    {id:'anomaly_routing',label:'Anomaly routing'}
+  ];
+  var NODES=[
+    {id:'pickup',label:'Pickup'},
+    {id:'entrance',label:'Entrance'},
+    {id:'customs',label:'Customs'},
+    {id:'transit',label:'In transit'},
+    {id:'ofd',label:'Out for delivery'}
+  ];
+  var LVL={high:'High',med:'Medium',low:'Low'};
+  var BENCH={promised:'Promised delivery date',carrier_edd:'Carrier original EDD',aftership_edd:'AfterShip predicted EDD'};
+  var PRED=[
+    {id:'delay',name:'Predict Delay',enabled:true,benchmark:'promised',triggers:[
+      {id:'dt1',type:'prediction',signals:['no_first_scan','stuck_in_transit','customs_hold','stuck_ofd','anomaly_routing'],probMode:'level',minProb:'med',minPct:60,minDays:2}
+    ]},
+    {id:'lost',name:'Predict Lost',enabled:true,triggers:[
+      {id:'lt1',type:'prediction',signals:['no_first_scan','stuck_in_transit','anomaly_routing'],probMode:'level',minProb:'high',minPct:80},
+      {id:'lt2',type:'hardrule',days:5,nodes:['customs','transit']}
+    ]}
+  ];
+  var TSEQ=10;
+  function getEv(id){ return PRED.filter(function(x){return x.id===id;})[0]; }
+  function getTrig(p,tid){ return p.triggers.filter(function(x){return x.id===tid;})[0]; }
+  function evBench(id,v){ var p=getEv(id); if(p) p.benchmark=v; }
+  function benchRow(p){
+    if(p.id!=='delay') return '';
+    var o=''; for(var k in BENCH){ o+='<option value="'+k+'"'+(p.benchmark===k?' selected':'')+'>'+BENCH[k]+'</option>'; }
+    return '<div class="pe-sec"><div class="trig-line"><span class="k">Delay benchmark</span>'
+      +'<select class="sim-sel" onchange="evBench(\''+p.id+'\',this.value)">'+o+'</select></div>'
+      +'<div class="hint" style="font-size:11px;margin-top:3px;">What counts as “late” — the date we compare predicted arrival against.</div></div>';
+  }
+  function trigProb(evId,tId,v){ var t=getTrig(getEv(evId),tId); if(!t) return;
+    if(v==='pct'){ t.probMode='pct'; } else { t.probMode='level'; t.minProb=v; }
+    renderPred();
+  }
+  function probControl(p,t){
+    var lbl=(p.id==='lost'?'Lost prob.':'Delay prob.');
+    var o=''; ['high','med','low'].forEach(function(k){o+='<option value="'+k+'"'+(t.probMode==='level'&&t.minProb===k?' selected':'')+'>'+LVL[k]+'</option>';});
+    o+='<option value="pct"'+(t.probMode==='pct'?' selected':'')+'>Custom %</option>';
+    var sel='<select class="sim-sel" onchange="trigProb(\''+p.id+'\',\''+t.id+'\',this.value)">'+o+'</select>';
+    var pct=(t.probMode==='pct')?(' <input class="numinp" type="number" min="0" max="100" step="5" value="'+t.minPct+'" oninput="trigSet(\''+p.id+'\',\''+t.id+'\',\'minPct\',this.value)"> %'):'';
+    return '<div class="trig-line"><span class="k">'+lbl+' ≥</span>'+sel+pct+'</div>';
+  }
+  function trigBlock(p,t,idx){
+    var head='<div class="trig-head"><span class="tt">Trigger '+(idx+1)+'</span>'
+      +'<span class="trig-type"><select class="sim-sel" onchange="trigType(\''+p.id+'\',\''+t.id+'\',this.value)">'
+        +'<option value="prediction"'+(t.type==='prediction'?' selected':'')+'>Prediction</option>'
+        +'<option value="hardrule"'+(t.type==='hardrule'?' selected':'')+'>Hard rule</option>'
+      +'</select></span>'
+      +'<button class="trig-x" title="Remove" onclick="delTrig(\''+p.id+'\',\''+t.id+'\')">&times;</button></div>';
+    var body;
+    if(t.type==='prediction'){
+      var sigs=SIGNALS.map(function(s){
+        return '<label><input type="checkbox" '+(t.signals.indexOf(s.id)>-1?'checked':'')+' onchange="trigSig(\''+p.id+'\',\''+t.id+'\',\''+s.id+'\',this.checked)">'+s.label+'</label>';
+      }).join('');
+      var days=(p.id==='delay')?('<div class="trig-line"><span class="k">Predicted delay ≥</span><input class="numinp" type="number" min="0" max="20" value="'+t.minDays+'" oninput="trigSet(\''+p.id+'\',\''+t.id+'\',\'minDays\',this.value)"> days</div>'):'';
+      body='<div class="pe-sec"><div class="pe-label">On signals <span class="hint">— which signals feed this trigger</span></div><div class="sigchecks">'+sigs+'</div></div>'
+        +'<div class="pe-sec"><div class="pe-label">Only flag when</div>'
+        +probControl(p,t)
+        +days+'</div>';
+    } else {
+      var nodes=NODES.map(function(n){
+        return '<label><input type="checkbox" '+(t.nodes.indexOf(n.id)>-1?'checked':'')+' onchange="trigNode(\''+p.id+'\',\''+t.id+'\',\''+n.id+'\',this.checked)">'+n.label+'</label>';
+      }).join('');
+      body='<div class="pe-sec"><div class="trig-line"><span class="k">When non-moving ≥</span><input class="numinp" type="number" min="0" max="30" value="'+t.days+'" oninput="trigSet(\''+p.id+'\',\''+t.id+'\',\'days\',this.value)"> days</div></div>'
+        +'<div class="pe-sec"><div class="pe-label">At node(s)</div><div class="nodechecks">'+nodes+'</div></div>';
+    }
+    return '<div class="trig-block">'+head+body+'</div>';
+  }
+  function renderPred(){
+    $id('predList').innerHTML=PRED.map(function(p){
+      var trigs=p.triggers.map(function(t,idx){ return trigBlock(p,t,idx); }).join('');
+      return '<div class="pe-card'+(p.enabled?' open':' off')+'" id="pe-'+p.id+'">'
+        +'<div class="pe-head">'
+          +'<label class="sw"><input type="checkbox" '+(p.enabled?'checked':'')+' onchange="evToggle(\''+p.id+'\',this.checked)"></label>'
+          +'<span class="pe-title">'+p.name+'<span class="tag">model</span></span>'
+        +'</div>'
+        +'<div class="pe-body">'+benchRow(p)+trigs
+          +'<button class="addtrig" onclick="addTrig(\''+p.id+'\')"><i class="ti ti-plus"></i>Add trigger</button>'
+        +'</div>'
+      +'</div>';
+    }).join('');
+  }
+  function evToggle(id,v){ var p=getEv(id); if(!p) return; p.enabled=v; $id('pe-'+id).classList.toggle('off',!v); $id('pe-'+id).classList.toggle('open',v); recompute(); }
+  function trigType(evId,tId,v){ var t=getTrig(getEv(evId),tId); if(!t) return;
+    t.type=v;
+    if(v==='prediction'){ if(!t.signals) t.signals=SIGNALS.map(function(s){return s.id;}); if(!t.probMode) t.probMode='level'; if(!t.minProb) t.minProb='med'; if(t.minPct==null) t.minPct=60; if(t.minDays==null) t.minDays=2; }
+    else { if(!t.nodes) t.nodes=['transit']; if(t.days==null) t.days=5; }
+    renderPred();
+  }
+  function trigSet(evId,tId,f,v){ var t=getTrig(getEv(evId),tId); if(!t) return;
+    if(f==='minDays'||f==='days'||f==='minPct'){ t[f]=+v; } else { t[f]=v; }
+  }
+  function trigSig(evId,tId,sid,on){ var t=getTrig(getEv(evId),tId); if(!t) return;
+    var i=t.signals.indexOf(sid);
+    if(on && i<0) t.signals.push(sid);
+    if(!on && i>-1) t.signals.splice(i,1);
+    recompute();
+  }
+  function trigNode(evId,tId,nid,on){ var t=getTrig(getEv(evId),tId); if(!t) return;
+    var i=t.nodes.indexOf(nid);
+    if(on && i<0) t.nodes.push(nid);
+    if(!on && i>-1) t.nodes.splice(i,1);
+    recompute();
+  }
+  function addTrig(evId){ var p=getEv(evId); if(!p) return;
+    p.triggers.push({id:'t'+(TSEQ++),type:'prediction',signals:SIGNALS.map(function(s){return s.id;}),probMode:'level',minProb:'med',minPct:60,minDays:2});
+    renderPred();
+  }
+  function delTrig(evId,tId){ var p=getEv(evId); if(!p) return;
+    p.triggers=p.triggers.filter(function(x){return x.id!==tId;});
+    renderPred(); recompute();
+  }
+  var EX='delay';
+  var EXAMPLES={
+    delay:{ name:'Predict Delay', node:'customs',
+      fact:{t:'Customs exception · not moving', m:'Stored at customs for 3 days'},
+      badges:['Signal: Customs hold','Prob High','~3 days late'] },
+    lost:{ name:'Predict Lost', node:'transit',
+      fact:{t:'In transit · not moving', m:'No movement for 8 days'},
+      badges:['Signal: Stuck in transit','Prob High'] }
+  };
+  function buildExample(kind){
+    var ex=EXAMPLES[kind];
+    var order=[
+      {id:'pickup',t:'Picked up',m:'Origin facility'},
+      {id:'entrance',t:'Entrance scan',m:'Carrier hub'},
+      {id:'transit',t:'In transit',m:'Line-haul · en route'},
+      {id:'customs',t:'Held at customs',m:'Customs clearance'},
+      {id:'ofd',t:'Out for delivery',m:'Local courier'}
+    ];
+    var idx=0; for(var i=0;i<order.length;i++){ if(order[i].id===ex.node){ idx=i; break; } }
+    var badges=ex.badges.map(function(b){return '<span class="evbadge ai">'+b+'</span>';}).join('');
+    var h='<div class="node predicted"><span class="bullet"></span>'
+      +'<span class="tagline"><i class="ti ti-sparkles"></i>AI · AfterShip event</span>'
+      +'<div class="t" style="margin-top:5px;">'+ex.name+'</div>'
+      +'<div class="evbadges">'+badges+'</div></div>';
+    h+='<div class="node"><span class="bullet" style="border-color:var(--exc)"></span>'
+      +'<div class="t">'+ex.fact.t+'</div><div class="m">'+ex.fact.m+'</div></div>';
+    for(var j=idx-1;j>=0;j--){
+      h+='<div class="node"><span class="bullet" style="border-color:var(--blue)"></span><div class="t">'+order[j].t+'</div><div class="m">'+order[j].m+'</div></div>';
+    }
+    h+='<div class="node"><span class="bullet"></span><div class="t">Info received</div><div class="m">Label created · sent to carrier</div></div>';
+    return '<div class="timeline"><div class="spine"></div>'+h+'</div>';
+  }
+  function setExample(kind){ EX=kind; $id('ex-delay').classList.toggle('on',kind==='delay'); $id('ex-lost').classList.toggle('on',kind==='lost'); $id('simTimeline').innerHTML=buildExample(kind); }
+  function recompute(){ setExample(EX); }
+  function initEventCfg(){ renderPred(); setExample('delay'); }
+  /* ---------- init ---------- */
+  setDisabled(true); render(); initEventCfg();
+</script>
+</body>
+</html>
